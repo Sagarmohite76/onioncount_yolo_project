@@ -145,7 +145,10 @@ async function startProcessingQueue() {
     try {
       await processFile(file);
     } catch (err) {
-      logSystem(`Error processing ${file.name}: ${err.message}`);
+      const isTimeout = err.name === 'AbortError';
+      const msg = isTimeout ? 'Request timed out (Render cold-start or low resources)' : err.message;
+      logSystem(`Error processing ${file.name}: ${msg}`);
+      showToast('❌ Processing failed');
     }
   }
   
@@ -165,7 +168,8 @@ async function processFile(file) {
   formData.append('conf', state.config.conf);
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 45000);
+  // Increased to 120s for slow Render Free Tier / Cold starts
+  const timeoutId = setTimeout(() => controller.abort(), 120000);
 
   const res = await fetch(`/detect?conf=${state.config.conf}`, { 
     method: 'POST', 

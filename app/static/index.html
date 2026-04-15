@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vision Dashboard — OnionAI Industrial</title>
+  <meta name="description" content="Production-ready AI-powered onion detection and counting platform." />
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  
+  <!-- Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="icon" type="image/png" href="/static/favicon.png" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <i data-lucide="scan-eye" class="logo-icon-svg" style="color: var(--accent);"></i>
+        <div class="logo-stack">
+          <div class="logo-text">OnionAI</div>
+          <div class="logo-tag">INDUSTRIAL v2.0</div>
+        </div>
+      </div>
+      
+      <div class="sidebar-scroll">
+        <!-- Control Group: Input -->
+        <div class="sidebar-group">
+          <h3 class="history-title">Data Input</h3>
+          <div class="drop-zone" id="drop-zone">
+            <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" multiple hidden />
+            <i data-lucide="upload-cloud" class="drop-icon-svg"></i>
+            <p class="drop-text">Drag images or click to batch upload</p>
+          </div>
+        </div>
+
+        <!-- Control Group: Parameters -->
+        <div class="sidebar-group">
+          <div class="sidebar-group-header">
+            <h3 class="history-title">Parameters</h3>
+          </div>
+          <div class="control-item">
+            <div class="control-label-row">
+              <label class="stat-label">Confidence Threshold</label>
+              <span id="conf-val" class="logo-tag">0.25</span>
+            </div>
+            <input type="range" class="range-slider" id="conf-slider" min="0.05" max="0.95" step="0.05" value="0.25" />
+          </div>
+        </div>
+
+        <!-- System Console -->
+        <div class="sidebar-group">
+          <h3 class="history-title">System Log</h3>
+          <div class="system-console" id="system-console">
+            <div class="console-line">> System initialized</div>
+            <div class="console-line">> Model: YOLOv8 Loaded</div>
+          </div>
+        </div>
+
+        <!-- History Gallery -->
+        <div class="history-section">
+          <div class="sidebar-group-header">
+            <h3 class="history-title">Inference History</h3>
+            <button class="btn-icon-text" id="clear-session" title="Clear All">
+              <i data-lucide="trash-2"></i>
+            </button>
+          </div>
+          <div class="history-list" id="history-list">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar Footer Actions -->
+      <div class="sidebar-footer">
+        <button class="btn-sidebar-action" id="export-csv">
+          <i data-lucide="download"></i> Export CSV Report
+        </button>
+      </div>
+    </aside>
+
+    <!-- ── Main Viewport ── -->
+    <main class="main-view">
+      <header class="main-header">
+        <div class="header-left">
+          <button class="mobile-menu-btn" id="menu-toggle">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="system-status">
+            <span class="status-dot"></span>
+            <span id="status-text">SYSTEM: STANDBY</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div class="batch-indicator" id="batch-indicator" hidden>
+            Processing <span id="batch-current">1</span> of <span id="batch-total">1</span>
+          </div>
+          <button class="btn-nav" id="analyze-btn" disabled>
+            <i data-lucide="play" style="width: 14px; height: 14px; margin-right: 4px;"></i>
+            RUN DETECTION
+          </button>
+        </div>
+      </header>
+
+      <section class="viewport-container">
+        <!-- Main Vision Area -->
+        <div class="vision-display" id="vision-display">
+          <div class="idle-state" id="idle-state">
+            <i data-lucide="aperture" style="width: 64px; height: 64px; opacity: 0.1; animation: spin-slow 10s linear infinite;"></i>
+            <p style="color: var(--text-mute); font-size: 0.8rem; margin-top: 1rem; letter-spacing: 0.1em;">AWAITING DATA INPUT...</p>
+          </div>
+          
+          <img id="result-img" class="result-canvas" src="" hidden />
+          
+          <div class="vision-hud" id="vision-hud" hidden>
+            <div class="hud-row">ID: <span id="hud-id">#0000</span></div>
+            <div class="hud-row">COUNT: <span id="hud-count">0</span></div>
+            <div class="hud-row">LATENCY: <span id="hud-speed">0ms</span></div>
+            <div class="hud-row">TS: <span id="hud-ts">--:--:--</span></div>
+          </div>
+
+          <!-- Loading State -->
+          <div class="loader-overlay" id="loading-overlay" hidden>
+            <div class="loader-bar"><div class="loader-progress"></div></div>
+            <p class="stat-label" style="color: var(--accent); margin-top: 1rem;">COMPUTING INFERENCE...</p>
+          </div>
+        </div>
+
+        <!-- Real-time Stats -->
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Onions/Capture</div>
+            <div class="stat-value" id="stat-count">00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Inference Time</div>
+            <div class="stat-value"><span id="stat-speed">0</span><span>ms</span></div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Avg Confidence</div>
+            <div class="stat-value"><span id="stat-conf">0</span><span>%</span></div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Session Total</div>
+            <div class="stat-value" id="stat-total">00</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-msg" id="toast"></div>
+
+  <!-- Scripts -->
+  <script src="/static/script.js"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>
